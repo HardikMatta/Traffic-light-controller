@@ -1,0 +1,198 @@
+`timescale 1ns / 1ps
+
+module Traffic_sys(
+    output reg [2:0] north_light,
+    output reg [2:0] west_light,
+    output reg [2:0] south_light,
+    output reg [2:0] east_light,
+
+    input clk,
+    input reset
+);
+// Light Encoding
+parameter RED    = 3'b100;
+parameter YELLOW = 3'b010;
+parameter GREEN  = 3'b001;
+
+// State Encoding
+parameter [2:0]
+    north        = 3'b000,
+    north_yellow = 3'b001,
+    west         = 3'b010,
+    west_yellow  = 3'b011,
+    south        = 3'b100,
+    south_yellow = 3'b101,
+    east         = 3'b110,
+    east_yellow  = 3'b111;
+
+// Registers
+reg [2:0] state;
+reg [3:0] count;
+
+//----------------------------------------------------
+// State Transition Logic
+//----------------------------------------------------
+always @(posedge clk or posedge reset)
+begin
+    if(reset)
+    begin
+        state <= north;
+        count <= 4'd0;
+    end
+    else
+    begin
+        case(state)
+
+        // NORTH GREEN
+        north:
+        begin
+            if(count == 4'd15)
+            begin
+                count <= 4'd0;
+                state <= north_yellow;
+            end
+            else
+                count <= count + 1;
+        end
+
+        // NORTH YELLOW
+        north_yellow:
+        begin
+            if(count == 4'd3)
+            begin
+                count <= 4'd0;
+                state <= west;
+            end
+            else
+                count <= count + 1;
+        end
+
+        // WEST GREEN
+        west:
+        begin
+            if(count == 4'd15)
+            begin
+                count <= 4'd0;
+                state <= west_yellow;
+            end
+            else
+                count <= count + 1;
+        end
+
+        // WEST YELLOW
+        west_yellow:
+        begin
+            if(count == 4'd3)
+            begin
+                count <= 4'd0;
+                state <= south;
+            end
+            else
+                count <= count + 1;
+        end
+
+        // SOUTH GREEN
+        south:
+        begin
+            if(count == 4'd15)
+            begin
+                count <= 4'd0;
+                state <= south_yellow;
+            end
+            else
+                count <= count + 1;
+        end
+
+        // SOUTH YELLOW
+        south_yellow:
+        begin
+            if(count == 4'd3)
+            begin
+                count <= 4'd0;
+                state <= east;
+            end
+            else
+                count <= count + 1;
+        end
+
+        // EAST GREEN
+        east:
+        begin
+            if(count == 4'd15)
+            begin
+                count <= 4'd0;
+                state <= east_yellow;
+            end
+            else
+                count <= count + 1;
+        end
+
+        // EAST YELLOW
+        east_yellow:
+        begin
+            if(count == 4'd3)
+            begin
+                count <= 4'd0;
+                state <= north;
+            end
+            else
+                count <= count + 1;
+        end
+
+        // DEFAULT
+        default:
+        begin
+            state <= north;
+            count <= 4'd0;
+        end
+
+        endcase
+    end
+end
+
+// Output Logic
+always @(*)
+begin
+
+    // Default: All RED
+    north_light = RED;
+    west_light  = RED;
+    south_light = RED;
+    east_light  = RED;
+
+    case(state)
+
+    north:
+        north_light = GREEN;
+
+    north_yellow:
+        north_light = YELLOW;
+
+    west:
+        west_light = GREEN;
+
+    west_yellow:
+        west_light = YELLOW;
+
+    south:
+        south_light = GREEN;
+
+    south_yellow:
+        south_light = YELLOW;
+
+    east:
+        east_light = GREEN;
+
+    east_yellow:
+        east_light = YELLOW;
+
+    default:
+    begin
+        north_light = RED;
+        west_light  = RED;
+        south_light = RED;
+        east_light  = RED;
+    end
+endcase
+end
+endmodule
